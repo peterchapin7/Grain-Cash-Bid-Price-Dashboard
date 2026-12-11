@@ -4,8 +4,7 @@ Ranks 12 elevators around Grant Park, IL by what each one actually pays per bush
 
 ## Live project (no login needed)
 
-- **GitHub Pages:** https://YOUR-USERNAME.github.io/Grain-Cash-Bid-Price-Dashboard/
-- **Claude artifact (live futures):** https://claude.ai/artifact/CxS4ULt4wFHobj9Kf7ZUer
+- **Claude artifact (live futures):** [https://claude.ai/artifact/CxS4ULt4wFHobj9Kf7ZUer](https://claude.ai/artifact/CxS4ULt4wFHobj9Kf7ZUer )
 
 ## Futures prices: no API key needed
 
