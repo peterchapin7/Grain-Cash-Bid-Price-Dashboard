@@ -1,0 +1,949 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Grant Park Bid Board</title>
+<meta name="claude:search" content="A cash grain bid board that ranks corn and soybean bids from elevators around Grant Park, Illinois by net price per bushel. Corn and soybean futures load live from CBOT through a connector; you type each elevator's basis and your grain moisture, and it builds the cash bid and subtracts each elevator's shrink, drying, storage, hauling and checkoff, then compares storing grain with selling at delivery. It reads like a scale-house tally sheet: a verdict panel, a ranked bid table, a drying-by-moisture chart and discount schedule tables. Also known as a grain bid comparison or cash bid dashboard.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column like an elevator scale-house board — controls, verdict, bid table, drying chart, then schedule and reference strips */
+:root{
+  --bg:#f4f4ec; --surface:#ffffff; --sunk:#ecede3; --ink:#1d241e; --muted:#5a645b; --line:#d6d9cb;
+  --accent:#a8740a; --accent-soft:#f6ead0; --good:#2c7a47; --good-soft:#e2f1e6; --warn:#b4511a; --warn-soft:#f8e6da;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121611; --surface:#1a1f19; --sunk:#232922; --ink:#e7eadf; --muted:#a3ac9f; --line:#343c32;
+  --accent:#e2b443; --accent-soft:#3a3018; --good:#72c58f; --good-soft:#1d3324; --warn:#f2925a; --warn-soft:#3d2518;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121611; --surface:#1a1f19; --sunk:#232922; --ink:#e7eadf; --muted:#a3ac9f; --line:#343c32;
+  --accent:#e2b443; --accent-soft:#3a3018; --good:#72c58f; --good-soft:#1d3324; --warn:#f2925a; --warn-soft:#3d2518;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:28px}
+.wrap>*{min-width:0}
+td.elev{min-width:200px}
+h1,h2{font-family:var(--f-display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0;line-height:1.05}
+h1{font-size:clamp(2.2rem,5vw,3.2rem)}
+h2{font-size:1.45rem}
+.eyebrow{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:.8rem;color:var(--accent)}
+.lede{color:var(--muted);max-width:68ch;margin:8px 0 0}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+header{display:grid;gap:4px}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.field{display:grid;gap:6px;min-width:0}
+.field>span{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.seg button{font:600 .95rem var(--f-body);padding:8px 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+input[type=number],input[type=text],input[type=date],select{font:500 .95rem var(--f-num);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px 9px;width:7.5rem}
+input[type=text]{font-family:var(--f-body);width:10rem}
+input[type=date]{width:10.5rem}
+select{font-family:var(--f-body);width:auto}
+.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.holdset{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;padding:12px 14px;border:1px dashed var(--line);border-radius:5px;background:var(--bg)}
+.hint{font-size:.8rem;color:var(--muted)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* verdict */
+.verdict{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
+.verdict .main{padding:22px 24px;border-left:6px solid var(--accent);display:grid;gap:6px;align-content:start}
+.verdict .side{padding:22px 24px;background:var(--sunk);display:grid;gap:10px;align-content:start}
+.big{font-family:var(--f-display);font-weight:700;font-size:clamp(1.9rem,4.4vw,2.7rem);line-height:1.05;text-wrap:balance}
+.price{font-family:var(--f-num);font-size:clamp(1.6rem,3.6vw,2.1rem);font-weight:500;font-variant-numeric:tabular-nums}
+.price small{font-size:.9rem;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-bottom:6px;font-size:.93rem}
+.kv:last-child{border-bottom:0}
+.kv b{font-family:var(--f-num);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font:600 .75rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px}
+.pill.ex{background:var(--warn-soft);color:var(--warn)}
+.pill.live{background:var(--good-soft);color:var(--good)}
+.note{font-size:.88rem;color:var(--muted);margin:0}
+
+/* table */
+.board{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.board-head{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 .88rem var(--f-body);padding:7px 12px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.scroll{overflow-x:auto}
+#bidTable{border-collapse:collapse;width:100%;min-width:1040px}
+#bidTable.hold{min-width:1240px}
+th{font:600 .76rem var(--f-display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.r,td.r{text-align:right}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+#rows tr:last-child td{border-bottom:0}
+tr.top td{background:var(--good-soft)}
+tr.off td{opacity:.45}
+.elev b{display:block;font-weight:600}
+.elev small{color:var(--muted);font-size:.82rem}
+td input[type=number]{width:6.2rem;text-align:right}
+td input.mi{width:4.4rem}
+td input.dry{width:4.8rem}
+td .stack{display:grid;gap:2px;justify-items:end}
+td .tag{font-size:.74rem;color:var(--muted);white-space:nowrap}
+td .tag.est{color:var(--warn)}
+input.is-ex{border-style:dashed;color:var(--warn);font-style:italic}
+input.flag{border-color:var(--warn);background:var(--warn-soft)}
+.rank{font-family:var(--f-display);font-weight:700;font-size:1.15rem;color:var(--muted)}
+tr.top .rank{color:var(--good)}
+.net{font-family:var(--f-num);font-weight:500;font-variant-numeric:tabular-nums}
+.delta.pos{color:var(--good)} .delta.neg{color:var(--warn)}
+.reason{font-size:.8rem;color:var(--warn);white-space:normal;max-width:12rem;display:inline-block;text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 18px;border-top:1px solid var(--line);font-size:.84rem;color:var(--muted)}
+.sw{display:inline-block;width:22px;height:14px;border:1px dashed var(--warn);border-radius:3px;vertical-align:-2px;margin-right:6px}
+.sw.f{border:1px solid var(--warn);background:var(--warn-soft)}
+.sw.t{border:1px solid var(--good);background:var(--good-soft)}
+
+/* futures */
+.futhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;align-items:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:grid;gap:2px;text-align:left;font:600 .85rem var(--f-body);padding:8px 12px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);cursor:pointer;min-width:7.5rem;min-height:44px}
+.chip b{font:500 1.05rem var(--f-num);font-variant-numeric:tabular-nums}
+.chip small{font-size:.74rem;color:var(--muted);font-weight:500}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.chip:hover{border-color:var(--ink)}
+.futuse{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.futuse p{margin:0;max-width:60ch}
+.futmsg{margin:0;font-size:.9rem;color:var(--warn)}
+.futmsg:empty{display:none}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.idle{background:var(--sunk);color:var(--muted)}
+td input.basis{width:5.4rem}
+
+/* drying chart */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;gap:10px;align-content:start;min-width:0}
+.vizhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:end}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.86rem;color:var(--ink)}
+.keys span{display:inline-flex;align-items:center;gap:7px}
+.keys i{display:inline-block;width:22px;height:0;border-top:2px solid}
+.keys i.k1{border-color:var(--s1)} .keys i.k2{border-color:var(--s2)} .keys i.k3{border-color:var(--s3)}
+.chartwrap{position:relative;min-width:0}
+.chartwrap svg{display:block;width:100%;height:auto;overflow:visible}
+.chartwrap .gridl{stroke:var(--line);stroke-width:1}
+.chartwrap .axt{fill:var(--muted);font:500 11px var(--f-num)}
+.chartwrap .axtitle{fill:var(--muted);font:600 11px var(--f-display);letter-spacing:.08em;text-transform:uppercase}
+.chartwrap .lab{font:600 12px var(--f-body);fill:var(--ink)}
+.chartwrap .labv{font:500 11px var(--f-num);fill:var(--muted)}
+.chartwrap .you{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:3 3}
+.chartwrap .youlab{fill:var(--accent);font:600 11px var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+.chartwrap .xh{stroke:var(--muted);stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:8px 10px;font-size:.82rem;box-shadow:0 2px 10px rgba(0,0,0,.12);min-width:11rem;display:grid;gap:3px}
+.tip b{font-family:var(--f-display);font-size:.9rem;letter-spacing:.04em}
+.tip div{display:flex;justify-content:space-between;gap:12px}
+.tip span.v{font-family:var(--f-num)}
+.tip i{display:inline-block;width:10px;height:2px;margin-right:6px;vertical-align:middle}
+
+/* reference */
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.card table{border-collapse:collapse;width:100%;font-size:.88rem}
+.card td,.card th{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.card tbody tr:last-child td{border-bottom:0}
+.sched{min-width:1180px}
+.sched th[scope=row]{font:600 .76rem var(--f-display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:normal;width:9rem}
+.sched thead th small{display:block;font:500 .74rem var(--f-body);text-transform:none;letter-spacing:0;color:var(--muted)}
+.sched td{line-height:1.4}
+Xdisplay:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.howto{display:grid;gap:8px;margin:0;padding-left:1.2rem;color:var(--ink);max-width:72ch}
+.howto li::marker{font-family:var(--f-display);font-weight:700;color:var(--accent)}
+.foot{font-size:.84rem;color:var(--muted);max-width:82ch;margin:0}
+
+@media (max-width:720px){
+  .verdict{grid-template-columns:1fr}
+  .verdict .main{border-left:0;border-top:6px solid var(--accent)}
+}
+@media (prefers-reduced-motion:no-preference){ tr{transition:background-color .2s} }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Kankakee County cash grain · corn &amp; soybeans</div>
+    <h1>Grant Park Bid Board</h1>
+    <p class="lede">CBOT futures load live. Type each elevator's posted basis and your grain's moisture. The board builds each cash bid, applies each elevator's own drying, shrink, and storage rates, plus hauling and checkoff, then ranks what each one actually pays you per bushel you deliver.</p>
+  </header>
+
+  <section class="controls" aria-label="Sale settings">
+    <div class="field"><span>Crop</span>
+      <div class="seg" id="crop">
+        <button type="button" data-v="corn" aria-pressed="true">Corn</button>
+        <button type="button" data-v="soy" aria-pressed="false">Soybeans</button>
+      </div>
+    </div>
+    <div class="field"><span>How you're selling</span>
+      <div class="seg" id="mode">
+        <button type="button" data-v="spot" aria-pressed="true">Sell at delivery</button>
+        <button type="button" data-v="fwd" aria-pressed="false">Lock in a window</button>
+        <button type="button" data-v="hold" aria-pressed="false">Store, sell later</button>
+      </div>
+    </div>
+    <label class="field" id="winWrap" hidden><span>Delivery window</span>
+      <input type="text" id="win" value="Oct–Nov 2027">
+    </label>
+    <label class="field"><span id="moistLbl">Corn moisture %</span>
+      <input type="number" id="moist" min="10" max="35" step="0.1">
+    </label>
+    <label class="field"><span>Bushels to sell</span>
+      <input type="number" id="bu" min="0" step="1">
+    </label>
+    <div class="field"><span>Hauling</span>
+      <div class="inline">
+        <input type="number" id="frt" min="0" step="0.5" aria-label="Hauling rate in cents">
+        <select id="frtMode" aria-label="Hauling basis">
+          <option value="flat">¢ per bushel, flat</option>
+          <option value="mile">¢ per bushel per mile</option>
+        </select>
+      </div>
+    </div>
+    <div class="holdset" id="holdWrap" hidden>
+      <label class="field"><span>Deliver into storage</span><input type="date" id="d0"></label>
+      <label class="field"><span>Sell on</span><input type="date" id="d1"></label>
+      <label class="field"><span>Interest on delayed cash</span>
+        <span class="inline"><input type="number" id="rate" min="0" max="25" step="0.25" aria-label="Interest rate percent per year"> <small class="hint">% per year</small></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="futTitle">
+    <div class="futhead">
+      <div>
+        <h2 id="futTitle">CBOT futures</h2>
+        <p class="note" id="futAsOf">Live CBOT futures load inside Claude; elsewhere a reference price is used.</p>
+      </div>
+      <div class="btns"><span class="pill idle" id="futPill">Loading</span><button type="button" class="btn" id="futRefresh">Refresh</button></div>
+    </div>
+    <div class="chips" id="futChips" role="group" aria-label="Futures contract the basis is quoted against"></div>
+    <div class="futuse">
+      <p id="futUse"></p>
+      <label class="field"><span>Or type a futures price, $/bu</span>
+        <span class="inline"><input type="number" id="futMan" step="0.0025" min="0" aria-label="Futures price typed by you, dollars per bushel"><button type="button" class="btn" id="futManClear" hidden>Use live price</button></span>
+      </label>
+    </div>
+    <p class="futmsg" id="futMsg" role="status"></p>
+    <div><button type="button" class="btn" id="futAllow" hidden>Allow Sugra API and load futures</button></div>
+  </section>
+
+  <section class="verdict" aria-live="polite">
+    <div class="main">
+      <div class="inline"><span class="eyebrow" id="vEyebrow">Best net bid</span><span class="pill ex" id="vPill">Example bids</span></div>
+      <div class="big" id="vName">—</div>
+      <div class="price" id="vPrice">—</div>
+      <p class="note" id="vWhy"></p>
+    </div>
+    <div class="side">
+      <div class="kv"><span id="k1">Versus Grant Park Co-op</span><b id="vGap">—</b></div>
+      <div class="kv"><span id="k2">On your bushels</span><b id="vDollars">—</b></div>
+      <div class="kv"><span id="k3">Runner-up</span><b id="vSecond">—</b></div>
+      <div class="kv"><span id="k4">Elevators compared</span><b id="vCount">—</b></div>
+    </div>
+  </section>
+
+  <section class="board" aria-label="Elevator bids">
+    <div class="board-head">
+      <div>
+        <h2 id="boardTitle">Corn bids</h2>
+        <p class="note" id="boardSub">Posted cash price for delivery now, in $/bu.</p>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn" id="clearEx">Clear example bids</button>
+        <button type="button" class="btn" id="reset">Restore examples</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <table id="bidTable">
+        <thead><tr id="headRow"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <span><i class="sw"></i>Example basis. Replace it with today's number.</span>
+      <span><i class="sw f"></i>Basis outside −150¢ to +100¢. Double-check it.</span>
+      <span><i class="sw t"></i>Highest net price</span>
+      <span><b style="color:var(--warn)">est.</b> No discount schedule on file for this elevator yet.</span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="vizTitle">
+    <div class="vizhead">
+      <div>
+        <h2 id="vizTitle">Corn drying charge by moisture</h2>
+        <p class="note">¢ per bushel delivered, straight from each sheet. The dashed line is your moisture.</p>
+      </div>
+      <div class="keys" aria-hidden="true">
+        <span><i class="k1"></i>Grant Park Co-op (2023 sheet)</span>
+        <span><i class="k2"></i>Prairie Creek (2026), Donovan (2025), FS Grain (2026): same rate</span>
+        <span><i class="k3"></i>Akron Ritchie (2026)</span>
+      </div>
+    </div>
+    <div class="chartwrap" id="chart"><div class="tip" id="tip" hidden></div></div>
+    <p class="note" id="vizTake"></p>
+  </section>
+
+  <section class="card" aria-labelledby="schedTitle">
+    <h2 id="schedTitle">Discount schedules on file</h2>
+    <p class="note">Transcribed from the sheets you uploaded. Prairie Creek's sheet covers all of its locations. Ritchie has its own Strawn/Ritchie sheet, which charges more to dry than Akron's Peoria-area sheet (16¢ versus 13¢ at 18.5%), so the Peoria sheet is left off. Donovan's sheet is for the 2025 crop; the board applies its rates to the 2026 crop with every date moved a year later.</p>
+    <div class="scroll">
+      <table class="sched">
+        <thead><tr>
+          <th scope="col"></th>
+          <th scope="col"><span class="chip" style="background:var(--s1)"></span>Grant Park Co-op<small>Sheet dated 2023</small></th>
+          <th scope="col"><span class="chip" style="background:var(--s2)"></span>Prairie Creek Grain<small>2026 harvest schedule</small></th>
+          <th scope="col"><span class="chip" style="background:var(--s3)"></span>Akron Services · Ritchie<small>Strawn/Ritchie 2026 sheet</small></th>
+          <th scope="col"><span class="chip" style="background:var(--s2)"></span>Donovan Farmers Co-op<small>2025 crop-year sheet</small></th>
+          <th scope="col"><span class="chip-sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--s2)"></span>FS Grain<small>2026/27 sheet · St. Anne, Bourbonnais, Kankakee</small></th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row">Corn drying</th><td>6¢ at 15.01–15.99%. 9¢ at 16.00%, then up 1.5¢ every half point to 60¢ at 33%.</td><td>2.5¢ per half point above 15%, so 25¢ at 20% and 75¢ at 30%. Rejected above 32%.</td><td>2.5¢ at 15.1%, 16¢ at 18.5%, 23¢ at 20%, 34¢ at 25%, up to 62¢ at 34%. Charged on net bushels after shrink, per your 2024 settlement. Corn above 30% may be rejected after the first load.</td><td>2.5¢ per half point above 15%, the same as Prairie Creek. No upper limit listed.</td><td>2.5¢ per half point above 15%, the same as Prairie Creek and Donovan. No upper limit listed.</td></tr>
+          <tr><th scope="row">Corn shrink</th><td>1.4% per point. Sold grain from 15%, stored grain from 14%.</td><td>1.4% per point. Spot, contract and DP from 15%, storage from 14%.</td><td>1.35% per point. Sold grain from 15%, stored or DP from 14%.</td><td>1.4% per point, rounded to the nearest tenth. Sold grain from 15%, DP from 14.5%, stored from 14%.</td><td>1.4% per point (0.14% per tenth). Sold grain from 15%, storage and location DP from 14%.</td></tr>
+          <tr><th scope="row">Storage</th><td>7¢ for the first 10 days, then 0.117¢ a day (3.5¢ per 30 days). Second year 0.134¢ a day. Same sheet for both crops.</td><td>Starts 7 days after delivery. 26¢ through Dec 31, 2026, then 4¢ a month for corn or 5¢ for beans, by the day. 20¢ redeposit fee on Sept 1, 2027 for anything still stored.</td><td>7-day grace on uncontracted grain. 18¢ minimum for corn (22¢ beans) to Dec 1, 2026, then 0.1¢ a day (3¢ a month).</td><td>24¢ minimum to Jan 1, then 4¢ a month for corn, charged 2¢ per half month, to Aug 31. Beans 28¢, then 5¢ a month. Grain left without instructions goes into storage after 7 days.</td><td>7-day hold to designate grain. Corn 24¢ to Jan 1, 2027, then 4.5¢ a month; beans 30¢, then 6¢ a month. Prorated daily.</td></tr>
+          <tr><th scope="row">DP</th><td>Not on the sheet.</td><td>24¢ through Dec 31, 2026, then 4¢ (corn) or 5¢ (beans) a month. Must be priced by Aug 27, 2027, at the nearby cash price. Can't go on a deferred contract.</td><td>Same rates as storage.</td><td>22¢ for corn (24¢ beans) to Jan 1, then 4¢ (5¢) a month. Rates can change with the market.</td><td>Rate set by market conditions; call your originator. DP grain can't go on a deferred contract and sells at the nearby cash price.</td></tr>
+          <tr><th scope="row">Other fees</th><td>None listed.</td><td>10¢ loadout if you haul stored grain back out.</td><td>5¢ in-charge on dry corn (under 15%) going to storage. 10¢ if hauled out unsold.</td><td>None listed. Drying and minimum storage are billed at the end of harvest.</td><td>None listed. A new minimum applies Sept 1, 2027 to grain still stored.</td></tr>
+          <tr><th scope="row">Bean moisture</th><td>1% of bushels per half point above 13%, up to 8% at 17%.</td><td>Shrunk to 13%: 1.5% per half point to 15%, 2% to 17%, 3% to 20%. The sheet also says beans above 15% may be rejected.</td><td>1.5% of weight per half point above 13%. Beans above 16% may be rejected after the first load.</td><td>Shrunk to 13%: 1.5% per half point to 15%, 2% to 16%, 3% to 17%.</td><td>Shrunk to 13%: 1.5% per half point to 15%, 3% per half point above 15%. Above 15% may be rejected; 10¢ off loads above 18%.</td></tr>
+          <tr><th scope="row">Grade discounts</th><td>None on the sheet.</td><td>Test weight, foreign material, damage, splits, other colors, plus 10¢ (corn) or 20¢ (beans) for sour, musty, or infested loads.</td><td>Corn foreign material: 1¢ per 1% above 3%, 2¢ above 5%, 3¢ above 7%. Bean foreign material above 1% is deducted from weight.</td><td>Corn damage 3¢ per point at 5.1–7%, 4¢ at 7.1–9%, rejected above 9%. Aflatoxin over 20 ppb may be rejected. Bean foreign material above 1% is deducted.</td><td>Corn test weight 2¢/lb at 53.9–48.0; foreign material 3–8¢ a point above 3%; damage 3–5¢ a point above 5%; musty, sour, or heating 10¢. Beans: test weight, heat damage, damage, other colors, splits over 20%.</td></tr>
+          <tr><th scope="row">Load grading</th><td>Loads graded individually.</td><td>Each load graded on its own, no averaging.</td><td>Moisture and drying averaged across the delivery sheet or farm, or by day if spot priced. Your 2024 sheet averaged 15 loads to 16.9%.</td><td>Shrink, drying, and discounts figured load by load.</td><td>Not stated on the sheet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Grade discounts aren't in the board's math. It assumes your loads grade US #2 corn or #1 soybeans, so check a load's test weight and foreign material on the scale ticket if it comes in rough.</p>
+  </section>
+
+  <section class="refs">
+    <div class="card">
+      <h2>Sanity-check benchmarks</h2>
+      <p class="note">Public USDA numbers. Use them to catch a typo, not as a bid you can sell at.</p>
+      <table>
+        <thead><tr><th>Reference</th><th class="r">Corn</th><th class="r">Soybeans</th></tr></thead>
+        <tbody>
+          <tr><td>CBOT futures, Nov 3, 2026</td><td class="r num">4.4250 Dec</td><td class="r num">12.0300 Nov<br>12.1400 Jan</td></tr>
+          <tr><td>Central IL elevator avg, Nov 3</td><td class="r num">4.18 (−25 Dec)</td><td class="r num">11.80 (−34 Jan)</td></tr>
+          <tr><td>Northern IL elevator range, Oct 26</td><td class="r num">4.15–4.35</td><td class="r num">11.81–12.01</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Sources: <a href="https://www.ams.usda.gov/mnreports/ams_3192.pdf" target="_blank" rel="noopener">USDA AMS Illinois Grain Bids (Oct 26)</a>, <a href="https://www.indexbox.io/blog/usda-state-grain-bids-mixed-cash-moves-across-midwest-and-gulf-on-nov-4-2026/" target="_blank" rel="noopener">USDA state bids summary (Nov 3)</a>.</p>
+    </div>
+    <div class="card">
+      <h2>What your settlements show</h2>
+      <p class="note">From your own sheets. Checkoff rates come from here.</p>
+      <table>
+        <thead><tr><th>Sale</th><th class="r">Price</th><th class="r">Deductions</th></tr></thead>
+        <tbody>
+          <tr><td>Corn · Grant Park Co-op<br><small class="note">4,537 bu, priced Nov 17, 2022</small></td><td class="r num">6.08</td><td class="r num">dry 23.2¢<br>ckoff 0.875¢</td></tr>
+          <tr><td>Corn · Prairie Creek Chebanse<br><small class="note">10,878 net bu, Nov 23, 2022 · 17.9–19.4% moisture</small></td><td class="r num">6.38</td><td class="r num">dry 19.1¢<br>ckoff 0.875¢</td></tr>
+          <tr><td>Corn · Akron Ritchie<br><small class="note">15,206 bu delivered, 14,816 net, Nov 8–9, 2024 · 16.3–17.9%, averaged 16.9%</small></td><td class="r num">3.99</td><td class="r num">shrink 2.565%<br>dry 9¢ net bu<br>ckoff 0.875¢<br>haul 18.4¢</td></tr>
+          <tr><td>Corn · Akron Ritchie<br><small class="note">12,540 bu delivered, 12,202 net, Nov 12, 2026 · 16.0–18.5%, averaged 17.08%</small></td><td class="r num">4.23</td><td class="r num">shrink 2.7%<br>dry 11¢ net bu<br>ckoff 0.875¢<br>haul 24¢, not on check</td></tr>
+          <tr><td>Soybeans · Grant Park Co-op<br><small class="note">1,988 bu, Jan 5, 2022</small></td><td class="r num">13.46</td><td class="r num">ckoff 0.5%</td></tr>
+          <tr><td>Soybeans · Grant Park Co-op<br><small class="note">3,632 bu, Nov 2–4, 2023</small></td><td class="r num">12.59–13.01</td><td class="r num">ckoff 0.5%</td></tr>
+        </tbody>
+      </table>
+      <p class="note">The two 2022 corn prices were set six days apart, so the 30¢ gap mixes futures movement with real basis differences.</p>
+      <p class="note">Board check: entering the Ritchie sale ($3.99 bid, 16.9% moisture, 18.4¢ hauling) gives $3.6075 net per bushel delivered. Across 15,206 bushels that's $54,856.98, against a check for $54,856.96.</p>
+      <p class="note">Second check: your Nov 2026 Ritchie sale ($4.23 bid, 17.08% moisture, hauling set to 0 because it wasn't taken off this check) gives $50,164.49, against a settlement of $50,164.56. Checkoff matches to the cent at $106.77. It also confirms that Ritchie looks up drying on the uncut average (17.08% → 11¢) but shrinks on the average cut to a tenth (17.0% → 2.7%), the same way the board does.</p>
+      <p class="note">Cross-check: across your 2022 Chebanse range of 17.9–19.4%, Prairie Creek's 2026 schedule charges 15.0¢ to 22.5¢ a bushel. The 19.1¢ you paid sits inside that range.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="replayTitle">
+    <h2 id="replayTitle">Your Nov 2024 loads, through each sheet</h2>
+    <p class="note">The same 15 loads from your Ritchie settlement, with the bid held at $3.99 and hauling left out, so only the discount schedules differ.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Schedule</th><th class="r">Shrink + drying</th><th class="r">On 15,206 bu</th></tr></thead>
+        <tbody>
+          <tr><td>Ritchie, as settled (moisture averaged)</td><td class="r num">19.0¢/bu</td><td class="r num">$2,890</td></tr>
+          <tr><td>Ritchie 2026 sheet, if each load were graded alone</td><td class="r num">20.2¢/bu</td><td class="r num">$3,069</td></tr>
+          <tr><td>Prairie Creek 2026 and Donovan 2025, load by load</td><td class="r num">21.9¢/bu</td><td class="r num">$3,331</td></tr>
+          <tr><td>Grant Park 2023, load by load</td><td class="r num">22.0¢/bu</td><td class="r num">$3,347</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">On this harvest, Ritchie's averaging and lower shrink rate were worth about 3¢ a bushel, roughly $450, over the other three. Grant Park, Prairie Creek, and Donovan grade each load on its own, so they are replayed load by load. Your loads tested 56.7–57.9 lb with under 1% foreign material, so no grade discounts applied anywhere.</p>
+    <p class="note">Averaging doesn't always help. Your Nov 2026 loads averaged 17.08%, just over the 17% drying line, so every bushel paid 11¢ even though 7 of the 12 loads were at 17.0% or below. Graded load by load on the same sheet, shrink and drying would have cost $36 less. An average of 17.0% would have saved $244 in drying.</p>
+  </section>
+
+  <section class="card">
+    <h2>Daily routine (about 5 minutes)</h2>
+    <ol class="howto">
+      <li>Check that the CBOT futures box shows today's prices. Then open FS Grain's, Prairie Creek's, and Akron's Strawn/Ritchie cash bid pages (or the Bushel app) for each elevator's basis, and call Grant Park Co-op at <span class="num">815-465-6551</span>.</li>
+      <li>Enter the moisture from your scale tickets or the combine's reading. The board looks up each elevator's drying and shrink at that moisture.</li>
+      <li>Type each elevator's basis in cents, such as −27 (not −0.27). Check that the futures contract matches the one the elevator quotes against, and tap another contract in the futures box if it doesn't. For "Lock in a window," use the basis for your delivery months. For "Store, sell later," use the basis for the month you'd sell and set your sale date.</li>
+      <li>The top row is the best net price. If it beats Grant Park by only a cent or two, the haul and scheduling hassle probably isn't worth it. In storage mode, the verdict compares holding against the best price for selling at delivery.</li>
+      <li>Before you commit, call the winning elevator to confirm the bid. Ask Grant Park (2023 sheet) and Donovan (2025 sheet) whether their schedules are still current.</li>
+    </ol>
+    <p class="foot">Cash bid = CBOT futures + the elevator's basis. Futures come from your Sugra API connector (free plan: 50 requests a day; the board uses about two each half hour while open), or from a price you type. Net price per bushel delivered = cash bid − shrink − drying − hauling − checkoff. Storing adds storage, fees, and interest, and stored corn is shrunk to 14% instead of 15%. Ritchie charges drying on net bushels after shrink, as your 2024 and 2026 settlements show. Shrink, drying, and storage come from each elevator's schedule at your moisture and dates. Farmers Elevator has no schedule on file yet, so it uses 1.4% per point shrink and the average of the other sheets' drying, marked est. Ritchie is about 24 miles from Grant Park, so check that your 20¢ hauling rate still holds that far. Storage mode only ranks elevators whose storage rates are on file. It uses today's futures and the elevator's posted deferred basis, so it never guesses where prices go. Your entries stay in this browser only.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const DAY=86400000;
+  const r2=x=>Math.round(x*100)/100;
+  const ymd=s=>{const p=String(s||"").split("-").map(Number);return (p[0]&&p[1]&&p[2])?new Date(p[0],p[1]-1,p[2]):null;};
+  const days=(a,b)=>Math.round((b-a)/DAY);
+
+  // Discount schedules, transcribed from Peter's uploaded sheets. Drying in ¢/bu, shrink as a fraction, storage in $/bu.
+  const SCHED={
+    gp:{label:"Grant Park Co-op",tag:"2023 sheet",
+      cornDry(m){m=r2(m);if(m<=15)return 0;if(m<16)return 6;if(m>33.49)return null;return 9+1.5*Math.floor((m-16)*2+1e-9);},
+      cornShrink(m,stored){return Math.max(0,m-(stored?14:15))*0.014;},
+      soyShrink(m){m=r2(m);if(m<=13)return 0;if(m>17)return null;return Math.ceil((m-13)*2-1e-9)/100;},
+      storage(crop,d0,d1){const n=days(d0,d1);if(n<=0)return{cost:0,parts:[]};
+        const y1=Math.max(0,Math.min(n,365)-10)*0.00117,y2=Math.max(0,n-365)*0.00134;
+        return{cost:0.07+y1+y2,parts:[["First 10 days",0.07],["Daily after day 10",y1+y2]]};},
+      inFee(){return 0;}},
+    pc:{label:"Prairie Creek Grain",tag:"2026 sheet",
+      cornDry(m){m=r2(m);if(m<=15)return 0;if(m>32)return null;return 2.5*Math.ceil((m-15)*2-1e-9);},
+      cornShrink(m,stored){return Math.max(0,m-(stored?14:15))*0.014;},
+      soyShrink(m){m=r2(m);if(m<=13)return 0;if(m>20)return null;const k=Math.ceil((m-13)*2-1e-9);
+        return (k<=4?1.5*k:k<=8?6+2*(k-4):14+3*(k-8))/100;},
+      storage(crop,d0,d1){const n=days(d0,d1);if(n<=7)return{cost:0,parts:[["Inside 7-day grace",0]]};
+        const yearEnd=new Date(2026,11,31),redep=new Date(2027,8,1);
+        const after=Math.max(0,days(d0>yearEnd?d0:yearEnd,d1));
+        const flat=d0<=yearEnd?0.26:0,daily=after*(crop==="corn"?0.04:0.05)*12/365,re=d1>=redep?0.20:0;
+        const parts=[["Flat through Dec 31",flat],["By the day after Dec 31",daily]];if(re)parts.push(["Redeposit fee Sept 1, 2027",re]);
+        return{cost:flat+daily+re,parts};},
+      inFee(){return 0;}},
+    ar:{label:"Akron Services · Ritchie",tag:"2026 sheet",dryNet:true, // Nov 2024 settlement: drying billed on net bushels, shrink on the sheet's average moisture cut to a tenth
+      dryTable:[[15.5,2.5],[16,4.5],[16.5,7],[17,9],[17.5,11],[18,14],[18.5,16],[19,18],[19.5,20],[20,23],[20.5,25],[21,27],[21.5,28],[22,29],[22.5,30],[23,31],[23.5,31.5],[24,32],[24.5,33.5],[25,34],[25.5,35.5],[26,37],[26.5,38],[27,40],[27.5,41.5],[28,43],[28.5,45],[29,47],[30,50],[31,53],[32,56],[33,59],[34,62]],
+      cornDry(m){m=r2(m);if(m<=15)return 0;for(const [hi,c] of this.dryTable)if(m<=hi+1e-9)return c;return null;},
+      cornShrink(m,stored){return Math.max(0,Math.floor(m*10+1e-6)/10-(stored?14:15))*0.0135;},
+      soyShrink(m){m=r2(m);if(m<=13)return 0;if(m>20)return null;return Math.ceil((m-13)*2-1e-9)*0.015;},
+      storage(crop,d0,d1){const n=days(d0,d1);if(n<=7)return{cost:0,parts:[["Inside 7-day grace",0]]};
+        const dec1=new Date(2026,11,1),min=crop==="corn"?0.18:0.22,after=Math.max(0,days(d0>dec1?d0:dec1,d1));
+        return{cost:min+after*0.001,parts:[["Minimum to Dec 1",min],["Daily after Dec 1",after*0.001]]};},
+      inFee(crop,m){return crop==="corn"&&m<15?0.05:0;}},
+    dn:{label:"Donovan Farmers Co-op",tag:"2025 sheet", // 2025 crop-year sheet; its dates are shifted one year for the 2026 crop
+      cornDry(m){m=r2(m);if(m<=15)return 0;return 2.5*Math.ceil((m-15)*2-1e-9);},
+      cornShrink(m,stored){return Math.max(0,Math.round((m-(stored?14:15))*10)/10)*0.014;},
+      soyShrink(m){m=r2(m);if(m<=13)return 0;if(m>17)return null;const k=Math.ceil((m-13)*2-1e-9);return (k<=4?1.5*k:k<=6?6+2*(k-4):10+3*(k-6))/100;},
+      storage(crop,d0,d1){const n=days(d0,d1);if(n<=7)return{cost:0,parts:[["Inside 7 days",0]]};
+        const jan1=new Date(2027,0,1),min=crop==="corn"?0.24:0.28,half=crop==="corn"?0.02:0.025;
+        const halves=d1<=jan1?0:((d1.getFullYear()-2027)*12+d1.getMonth())*2+(d1.getDate()<=15?1:2);
+        return{cost:min+halves*half,parts:[["Minimum to Jan 1",min],["Half-months after Jan 1",halves*half]]};},
+      inFee(){return 0;}},
+    fs:{label:"FS Grain",tag:"2026 sheet", // 2026/2027 schedule, all facilities except Yuton, Holder, McLean
+      cornDry(m){m=r2(m);if(m<=15)return 0;return 2.5*Math.ceil((m-15)*2-1e-9);},
+      cornShrink(m,stored){return Math.max(0,Math.round((m-(stored?14:15))*10)/10)*0.014;},
+      soyShrink(m){m=r2(m);if(m<=13)return 0;if(m>20)return null;const k=Math.ceil((m-13)*2-1e-9);return (k<=4?1.5*k:6+3*(k-4))/100;},
+      storage(crop,d0,d1){const n=days(d0,d1);if(n<=7)return{cost:0,parts:[["Inside 7-day hold",0]]};
+        const jan1=new Date(2027,0,1),flat=d0<jan1?(crop==="corn"?0.24:0.30):0;
+        const daily=Math.max(0,days(d0>jan1?d0:jan1,d1))*(crop==="corn"?0.045:0.06)*12/365;
+        return{cost:flat+daily,parts:[["Flat to Jan 1",flat],["Monthly after Jan 1, by the day",daily]]};},
+      inFee(){return 0;}}
+  };
+
+  const GP=[41.2406,-87.6459];
+  const FARM=[41.232389,-87.571942]; // Peter's farm, Yellowhead Township; straight-line miles are measured from here
+  const MI_FROM="farm-2026-12";
+  // ex: example basis in cents (made up, typical fall levels; corn vs the nearby contract, soybeans vs January); sch: discount schedule on file, else null
+  const ELEV=[
+    {id:"gp",name:"Grant Park Co-op Grain",town:"Grant Park",ll:GP,phone:"815-465-6551",url:"https://www.grantparkcoop.com/",linkText:"Website",sch:"gp",
+      ex:{corn:-30,soy:-40}},
+    {id:"fe",name:"Farmers Elevator Co.",town:"Manteno",ll:[41.25356,-87.83381],phone:"815-468-3461",url:"http://www.fecmanteno.com/",linkText:"Website",sch:null,
+      ex:{corn:-32,soy:-42}},
+    {id:"pcm",name:"Prairie Creek Grain",town:"Momence",ll:[41.1639,-87.6631],phone:"815-472-2631",url:"https://pcgrain.com/",sch:"pc",
+      ex:{corn:-28,soy:-38}},
+    {id:"pcp",name:"Prairie Creek Grain",town:"Peotone",ll:[41.3320,-87.7853],phone:"708-258-3928",url:"https://pcgrain.com/",sch:"pc",
+      ex:{corn:-25,soy:-36}},
+    {id:"pcpa",name:"Prairie Creek Grain",town:"Papineau",ll:[40.9698,-87.7156],phone:"815-428-7367",url:"https://pcgrain.com/",sch:"pc",
+      ex:{corn:-33,soy:-44}},
+    {id:"pcc",name:"Prairie Creek Grain",town:"Chebanse",ll:[41.0031,-87.9084],phone:"815-697-2392",url:"https://pcgrain.com/",sch:"pc",
+      ex:{corn:-26,soy:-37}},
+    {id:"pcu",name:"Prairie Creek Grain",town:"Union Hill",ll:[41.1050,-88.1450],phone:"815-426-2766",url:"https://pcgrain.com/",sch:"pc",
+      ex:{corn:-22,soy:-33}},
+    {id:"fss",name:"FS Grain",town:"St. Anne",ll:[41.0259,-87.7139],phone:"815-427-8171",url:"https://fsgrain.com/cashbidsindex",sch:"fs",
+      ex:{corn:-31,soy:-41}},
+    {id:"fsb",name:"FS Grain",town:"Bourbonnais",ll:[41.1530,-87.8800],phone:"815-933-4045",url:"https://fsgrain.com/cashbidsindex",sch:"fs",
+      ex:{corn:-27,soy:-36}},
+    {id:"fsk",name:"FS Grain Kankakee Shuttle",town:"Kankakee",ll:[41.1045,-88.0058],phone:"815-802-2789",url:"https://fsgrain.com/cashbidsindex",sch:"fs",
+      ex:{corn:-20,soy:-30}},
+    {id:"dfc",name:"Donovan Farmers Co-op",town:"Beaverville",ll:[40.9542,-87.6573],phone:"815-486-7325",url:"https://www.donovanfarmerscoop.com/",linkText:"Website",sch:"dn",
+      ex:{corn:-35,soy:-46}},
+    {id:"akr",name:"Akron Services · Ritchie Grain",town:"Ritchie (Wilmington)",ll:[41.2550,-88.10528],phone:"815-476-7919",url:"https://www.akronservices.com/cash-bids",sch:"ar",
+      ex:{corn:-24,soy:-35}}
+  ];
+  const EXB={fwd:-6,hold:12}; // example basis shifts (¢) for the forward window and the deferred sale month
+  const KEY="gp-bid-board-v3",PREV=["gp-bid-board-v2","gp-bid-board-v1"],FKEY="gp-bid-board-futures";
+
+  function miles(a,b){const R=3958.8,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r;
+    const h=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+  const r4=x=>Math.round(x*10000)/10000;
+
+  function fresh(){
+    const s={crop:"corn",mode:"spot",win:"Oct–Nov 2027",bu:{corn:15415,soy:3632},frt:20,frtMode:"flat",
+      miFrom:MI_FROM,moist:{corn:18.5,soy:13},d0:"2026-11-05",d1:"2027-03-15",rate:5,rows:{},
+      futSel:{corn:{spot:null,fwd:null,hold:null},soy:{spot:null,fwd:null,hold:null}},
+      futMan:{corn:{spot:null,fwd:null,hold:null},soy:{spot:null,fwd:null,hold:null}}};
+    ELEV.forEach(e=>{const x=e.ex,b=c=>({spot:{v:x[c],ex:true},fwd:{v:x[c]+EXB.fwd,ex:true},hold:{v:x[c]+EXB.hold,ex:true}});
+      s.rows[e.id]={use:true,mi:Math.round(miles(FARM,e.ll)*10)/10,dry:null,basis:{corn:b("corn"),soy:b("soy")}};});
+    return s;
+  }
+  function merge(s,p,fromV1){
+    ["crop","mode","win","frt","frtMode","d0","d1","rate"].forEach(k=>{if(p[k]!=null)s[k]=p[k];});
+    if(p.bu)Object.assign(s.bu,p.bu);
+    if(p.moist)Object.assign(s.moist,p.moist);
+    ["futSel","futMan"].forEach(k=>{if(p[k])["corn","soy"].forEach(c=>{if(p[k][c])Object.assign(s[k][c],p[k][c]);});});
+    Object.keys(s.rows).forEach(id=>{const o=p.rows&&p.rows[id];if(!o)return;const r=s.rows[id];
+      if(typeof o.use==="boolean")r.use=o.use;
+      if(p.miFrom===MI_FROM&&o.mi!=null&&!isNaN(o.mi))r.mi=Number(o.mi); // older saves measured from town; reset to farm distances
+      if(!fromV1&&o.dry!=null&&o.dry!=="")r.dry=Number(o.dry); // v1 drying values were 2022 per-load rates; schedules replace them
+      ["corn","soy"].forEach(c=>["spot","fwd","hold"].forEach(m=>{const b=o.basis&&o.basis[c]&&o.basis[c][m];if(b)r.basis[c][m]={v:b.v,ex:!!b.ex};})); // older cash-bid entries aren't carried over
+    });
+    if(!["spot","fwd","hold"].includes(s.mode))s.mode="spot";
+    if(!["corn","soy"].includes(s.crop))s.crop="corn";
+  }
+  function load(){
+    const s=fresh();
+    try{
+      const raw=localStorage.getItem(KEY);
+      if(raw){const p=JSON.parse(raw);if(p&&p.rows){merge(s,p,false);return s;}}
+      for(const k of PREV){const old=localStorage.getItem(k);if(old){const p=JSON.parse(old);if(p&&p.rows){merge(s,p,k.endsWith("v1"));break;}}}
+    }catch(e){}
+    return s;
+  }
+  let S=load();
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+  const $=id=>document.getElementById(id);
+  const num=v=>(v===""||v==null||isNaN(v))?null:Number(v);
+  const money=v=>(v<0?"−$":"$")+Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0});
+  const cents=v=>(v>0.00005?"+":v<-0.00005?"−":"±")+Math.abs(v*100).toFixed(1)+"¢";
+  const c1=v=>(v*100).toFixed(1)+"¢";
+  const fmtDate=d=>d?d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"—";
+  const saleLabel=()=>{const d=ymd(S.d1);return d?d.toLocaleDateString("en-US",{month:"short",year:"numeric"}):"your sale month";};
+  const esc=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+
+  // ---------- CBOT futures (Sugra API connector, or a typed price) ----------
+  const SERVER="Sugra API",ROOT={corn:"ZC",soy:"ZS"},MON=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  const SANE={corn:[1,15],soy:[4,30]};
+  const REF={corn:4.46,soy:12.67}; // CBOT Mar 2027 futures, Dec 11, 2026 ~11:15 AM CT; used only when the page runs outside Claude and nothing is typed
+  let FUT={corn:null,soy:null};                 // {points:[{exp,date,price}],asOf}
+  const FST={corn:{state:"loading",msg:""},soy:{state:"loading",msg:""}};
+  try{const c=JSON.parse(localStorage.getItem(FKEY)||"null");if(c){["corn","soy"].forEach(k=>{if(c[k]&&Array.isArray(c[k].points)){FUT[k]=c[k];FST[k].state="cached";}});}}catch(e){}
+  function saveFut(){try{localStorage.setItem(FKEY,JSON.stringify(FUT));}catch(e){}}
+  const expStart=x=>{const p=x.exp.split("-").map(Number);return new Date(p[0],p[1]-1,1);};
+  const expLabel=x=>{const d=expStart(x);return d.toLocaleDateString("en-US",{month:"short",year:"numeric"});};
+  function winEnd(t){const str=String(t||"").toLowerCase(),y=(str.match(/20\d\d/)||[])[0];
+    const ms=[...str.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/g)].map(x=>MON.indexOf(x[1]));
+    return (y&&ms.length)?new Date(+y,ms[ms.length-1],1):null;}
+  // Default contract: spot and storage price off the first contract whose month hasn't started (elevators roll after first notice);
+  // a forward window prices off the first contract in or after the window's last month.
+  function autoContract(c,m){
+    const f=FUT[c];if(!f)return null;const pts=f.points;
+    if(m==="spot"){const t=new Date();return pts.find(x=>expStart(x)>t)||null;}
+    if(m==="hold"){const d=ymd(S.d1);return d?pts.find(x=>expStart(x)>d)||null:null;}
+    const w=winEnd(S.win);return w?pts.find(x=>expStart(x)>=w)||null:null;
+  }
+  function futFor(c,m){
+    const man=num(S.futMan[c][m]);
+    const f=FUT[c],sel=S.futSel[c][m];
+    const picked=f&&sel?f.points.find(x=>x.exp===sel):null;
+    const pt=picked||autoContract(c,m);
+    if(man!=null&&man>0)return{price:man,pt,src:"typed",label:pt?expLabel(pt):"your price"};
+    if(pt)return{price:pt.price,pt,src:FST[c].state==="cached"?"cached":"live",label:expLabel(pt),auto:!picked};
+    if(window.claude)return null;
+    return{price:REF[c],pt:null,src:"typed",label:"Mar 2027 reference"}; // outside Claude: built-in reference price
+  }
+  function parseCurve(c,p){
+    const d=p&&typeof p==="object"?(p.data&&typeof p.data==="object"?p.data:p):null;
+    if(!d||!Array.isArray(d.points))return null;
+    const pts=d.points.map(x=>({exp:String(x.expiration||""),date:String(x.expiration_date||""),
+      price:Number(x.price)/(String(x.currency||"USX").toUpperCase()==="USD"?1:100)}))
+      .filter(x=>/^\d{4}-\d{2}$/.test(x.exp)&&isFinite(x.price)&&x.price>=SANE[c][0]&&x.price<=SANE[c][1]);
+    if(!pts.length)return null;
+    pts.sort((a,b)=>a.exp<b.exp?-1:1);
+    return{points:pts,asOf:String(d.as_of||(p.meta&&p.meta.data_time)||"")};
+  }
+
+  function dryFor(e,r,m){
+    if(r.dry!=null)return{c:Number(r.dry),src:"yours"};
+    if(e.sch)return{c:SCHED[e.sch].cornDry(m),src:"sched"};
+    const xs=["gp","pc","ar","dn","fs"].map(k=>SCHED[k].cornDry(m)).filter(x=>x!=null);
+    return{c:xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null,src:"est"};
+  }
+  function shrinkFor(e,c,m,stored){
+    const sc=e.sch?SCHED[e.sch]:null;
+    if(c==="corn")return sc?sc.cornShrink(m,stored):Math.max(0,m-(stored?14:15))*0.014;
+    return (sc||SCHED.gp).soyShrink(m);
+  }
+  // One sale: at delivery (spot / fwd) or out of storage (hold). Everything per bushel delivered.
+  function line(e,r,c,mode){
+    const b=r.basis[c][mode],bas=num(b.v),fut=futFor(c,mode),m=Number(S.moist[c]);
+    const bid=(bas==null||!fut)?null:r4(fut.price+bas/100);
+    const sh=shrinkFor(e,c,m,mode==="hold");
+    const dr=c==="corn"?dryFor(e,r,m):{c:0,src:"none"};
+    const haul=(S.frtMode==="flat"?S.frt:S.frt*(Number(r.mi)||0))/100;
+    const o={e,r,b,bas,fut,bid,sh,dryC:dr.c,drySrc:dr.src,haul,shC:null,ck:null,net:null,why:""};
+    if(sh==null||dr.c==null){o.why="Past this elevator's schedule. Expect the load to be rejected.";return o;}
+    if(bid==null)return o;
+    const keep=1-sh;
+    o.shC=bid*sh;
+    o.dryCost=dr.c/100*((e.sch&&SCHED[e.sch].dryNet)?keep:1); // Ritchie bills drying on net bushels
+    o.ck=c==="corn"?0.00875*keep:bid*keep*0.005;
+    o.net=bid-o.shC-o.dryCost-haul-o.ck;
+    return o;
+  }
+  function compute(){
+    const c=S.crop,mode=S.mode;
+    if(mode!=="hold")return ELEV.map(e=>line(e,S.rows[e.id],c,mode));
+    const d0=ymd(S.d0),d1=ymd(S.d1),n=(d0&&d1)?days(d0,d1):null;
+    return ELEV.map(e=>{
+      const r=S.rows[e.id],now=line(e,r,c,"spot"),x=line(e,r,c,"hold");
+      x.now=now;x.n=n;
+      if(x.net==null)return x;
+      if(!e.sch){x.net=null;x.why="No storage rates on file";return x;}
+      if(n==null||n<=0){x.net=null;x.why="Set a sale date after delivery";return x;}
+      const sc=SCHED[e.sch],st=sc.storage(c,d0,d1),keep=1-x.sh;
+      x.stor=st.cost*keep;x.storParts=st.parts;
+      x.fee=sc.inFee(c,Number(S.moist[c]));
+      x.extraShrink=(now.shC!=null&&x.bid!=null)?x.shC-x.bid*now.sh:0;
+      const base=now.net!=null?now.net:x.net;
+      x.int=Math.max(0,base)*(Number(S.rate)||0)/100*n/365;
+      x.net=x.net-x.stor-x.fee-x.int;
+      x.carry=now.net!=null?x.net-now.net:null;
+      return x;
+    });
+  }
+
+  function headCells(){
+    const c=S.crop,m=S.mode;
+    const f=futFor(c,m),bidH="Basis ¢"+(f&&f.pt?" vs "+f.label.replace(" 20"," ’"):"")+" → bid";
+    const cols=[["#",""],["Use",""],["Elevator",""],["Miles","r"],[bidH,"r"],["Shrink","r"],[c==="corn"?"Drying ¢":"Drying","r"],["Hauling","r"]];
+    if(m==="hold")cols.push(["Storage &amp; fees","r"],["Interest","r"]);
+    cols.push(["Checkoff","r"],[m==="hold"?"Net if held":"Net $/bu","r"],[m==="hold"?"vs selling now":"vs Grant Park","r"],["Where to check",""]);
+    $("headRow").innerHTML=cols.map(([t,cl])=>`<th scope="col"${cl?` class="${cl}"`:""}>${t}</th>`).join("");
+  }
+
+  function render(){
+    const c=S.crop,m=S.mode,cropName=c==="corn"?"corn":"soybeans",hold=m==="hold";
+    document.querySelectorAll("#crop button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===c));
+    document.querySelectorAll("#mode button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===m));
+    $("winWrap").hidden=m!=="fwd";
+    $("holdWrap").hidden=!hold;
+    $("moistLbl").textContent=(c==="corn"?"Corn":"Soybean")+" moisture %";
+    $("moist").value=S.moist[c];
+    $("bu").value=S.bu[c];$("frt").value=S.frt;$("frtMode").value=S.frtMode;$("win").value=S.win;
+    $("d0").value=S.d0;$("d1").value=S.d1;$("rate").value=S.rate;
+    $("bidTable").className=hold?"hold":"";
+    $("boardTitle").textContent=(c==="corn"?"Corn":"Soybean")+" bids";
+    const d0=ymd(S.d0),d1=ymd(S.d1);
+    const ff=futFor(c,m),fx=ff?" Futures: "+ff.label+" at $"+ff.price.toFixed(4)+(ff.src==="typed"?" (typed by you).":"."):" No futures price yet: load it or type one in the CBOT futures box.";
+    $("boardSub").textContent=(m==="spot"?"Each elevator's posted basis for delivery now, in ¢/bu."
+      :m==="fwd"?"Each elevator's basis for delivery in "+(S.win||"your window")+", in ¢/bu."
+      :"Each elevator's basis for delivery in "+saleLabel()+", in ¢/bu. Grain sits in storage "+fmtDate(d0)+" to "+fmtDate(d1)+(c==="corn"?", shrunk to 14%.":"."))+fx;
+    headCells();
+
+    const rows=compute();
+    const live=rows.filter(x=>x.r.use&&x.net!=null);
+    const ranked=[...live].sort((a,b)=>b.net-a.net||(a.r.mi-b.r.mi));
+    const gp=rows.find(x=>x.e.id==="gp");
+    const rankOf=new Map(ranked.map((x,i)=>[x.e.id,i+1]));
+
+    const tb=$("rows");tb.innerHTML="";
+    rows.forEach(x=>{
+      const {e,r,b}=x,tr=document.createElement("tr"),rk=rankOf.get(e.id);
+      if(!r.use)tr.className="off";else if(rk===1)tr.className="top";
+      const flag=x.bas!=null&&(x.bas<-150||x.bas>100);
+      const schTag=e.sch?SCHED[e.sch].tag:"no schedule yet";
+      let dryCell;
+      if(c==="corn"){
+        const shown=x.dryC==null?"":(+x.dryC.toFixed(2));
+        const tag=x.drySrc==="yours"?"your number":x.drySrc==="est"?"est.":SCHED[e.sch].tag;
+        dryCell=`<div class="stack"><input type="number" class="dry" step="0.1" min="0" id="dry-${e.id}" aria-label="Drying cents per bushel at ${esc(e.name+" "+e.town)}" value="${shown}"><span class="tag${x.drySrc==="est"?" est":""}">${tag}</span></div>`;
+      }else dryCell=`<span class="note">—</span>`;
+      const shCell=x.sh==null?"—":`<div class="stack"><span class="num">${x.shC==null?"—":c1(x.shC)}</span><span class="tag${e.sch?"":" est"}">${(x.sh*100).toFixed(1)}%${e.sch?"":" est."}</span></div>`;
+      let gapCell;
+      if(hold){
+        if(x.net==null)gapCell=x.why?`<span class="reason">${esc(x.why)}</span>`:"—";
+        else{const cy=x.carry;gapCell=`<div class="stack"><span class="num delta ${cy==null?"":cy>0.0001?"pos":cy<-0.0001?"neg":""}">${cy==null?"—":cents(cy)}</span><span class="tag">${x.now.net==null?"no spot bid":"now $"+x.now.net.toFixed(4)}</span></div>`;}
+      }else{
+        const gap=(x.net!=null&&gp.net!=null&&e.id!=="gp")?x.net-gp.net:null;
+        gapCell=x.why?`<span class="reason">${esc(x.why)}</span>`:`<span class="num delta ${gap==null?"":gap>0.0001?"pos":gap<-0.0001?"neg":""}">${e.id==="gp"?"baseline":gap==null?"—":cents(gap)}</span>`;
+      }
+      const holdCells=hold?`
+        <td class="r">${x.stor==null?"—":`<div class="stack"><span class="num" title="${esc((x.storParts||[]).map(p=>p[0]+": "+c1(p[1])).join(" · "))}">${c1(x.stor+x.fee)}</span><span class="tag">${x.fee?"incl. "+c1(x.fee)+" in-charge":x.n?x.n+" days":""}</span></div>`}</td>
+        <td class="r num">${x.int==null?"—":c1(x.int)}</td>`:"";
+      const where=[e.url?`<a href="${e.url}" target="_blank" rel="noopener">${e.linkText||"Bid page"}</a>`:"",e.phone?`<span class="num">${e.phone}</span>`:""].filter(Boolean).join("<br>")||`<span class="note">Call; no posted bids found online</span>`;
+      tr.innerHTML=`
+        <td class="rank">${rk||"–"}</td>
+        <td><input type="checkbox" id="use-${e.id}" aria-label="Include ${esc(e.name+" "+e.town)}" ${r.use?"checked":""}></td>
+        <td class="elev"><b>${esc(e.name)}</b><small>${esc(e.town)}${e.id==="gp"?" · your usual":""} · ${schTag}</small></td>
+        <td class="r"><input type="number" class="mi" step="0.1" min="0" id="mi-${e.id}" aria-label="Miles to ${esc(e.name+" "+e.town)}" value="${r.mi}"></td>
+        <td class="r"><div class="stack"><input type="number" step="0.25" id="bid-${e.id}" aria-label="Basis in cents at ${esc(e.name+" "+e.town)}" class="basis ${b.ex?"is-ex":""} ${flag?"flag":""}" value="${b.v==null?"":Number(b.v)}"><span class="tag">${x.bid==null?(x.bas==null?"":"needs futures"):"= $"+x.bid.toFixed(4)}</span></div></td>
+        <td class="r">${shCell}</td>
+        <td class="r">${dryCell}</td>
+        <td class="r num">${c1(x.haul)}</td>${holdCells}
+        <td class="r num">${x.ck==null?"—":c1(x.ck)}</td>
+        <td class="r net">${x.net==null?"—":x.net.toFixed(4)}</td>
+        <td class="r">${gapCell}</td>
+        <td>${where}</td>`;
+      tb.appendChild(tr);
+    });
+
+    renderVerdict(rows,ranked,gp,cropName);
+    renderFut();
+    drawChart();
+  }
+
+  const fmtTime=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});};
+  function renderFut(){
+    const c=S.crop,m=S.mode,f=FUT[c],st=FST[c],cur=futFor(c,m),crop=c==="corn"?"Corn":"Soybean";
+    const pill=$("futPill");
+    const pillState=st.state==="live"?["live","Live"]:st.state==="cached"?["idle","Saved"]:st.state==="loading"?["idle","Loading"]:st.state==="manual"?["idle","Type a price"]:["warn","Not updating"];
+    pill.className="pill "+pillState[0];pill.textContent=pillState[1];
+    $("futAsOf").textContent=f?crop+" futures (CBOT), in $/bu"+(f.asOf?" · as of "+fmtTime(f.asOf):"")+(st.state==="cached"?" · saved copy":""):
+      (st.state==="loading"?"Loading from your Sugra API connector…":"No live "+crop.toLowerCase()+" futures right now.");
+    const chips=$("futChips");chips.innerHTML="";
+    if(f)f.points.forEach(x=>{const btn=document.createElement("button");btn.type="button";btn.className="chip";btn.dataset.exp=x.exp;
+      const on=cur&&cur.src!=="typed"&&cur.pt&&cur.pt.exp===x.exp;btn.setAttribute("aria-pressed",on?"true":"false");
+      const l=document.createElement("span");l.textContent=expLabel(x);const b=document.createElement("b");b.textContent=x.price.toFixed(4);
+      const sm=document.createElement("small");sm.textContent=on?(cur.auto?"in use · automatic":"in use · your pick"):"tap to use";
+      btn.append(l,b,sm);chips.appendChild(btn);});
+    const modeTxt=m==="spot"?"selling at delivery":m==="fwd"?"your "+(S.win||"delivery")+" window":"selling in "+saleLabel();
+    $("futUse").textContent=cur?("For "+modeTxt+", bids price off "+(cur.src==="typed"?"your typed price of $"+cur.price.toFixed(4)+(cur.pt?" (instead of "+cur.label+")":""):cur.label+" at $"+cur.price.toFixed(4))+". Match it to the contract each elevator quotes its basis against."):
+      ("For "+modeTxt+", no listed contract covers it"+(f?"":" yet")+". Type the futures price for the contract the elevators quote against.");
+    const man=num(S.futMan[c][m]);$("futMan").value=man==null?"":man;$("futMan").placeholder=cur&&cur.src!=="typed"?cur.price.toFixed(4):"";
+    $("futManClear").hidden=man==null;
+    $("futMsg").textContent=(!window.claude&&num(S.futMan[c][m])==null)?"Live futures only load inside Claude. Using the reference price of $"+REF[c].toFixed(2)+" (Mar 2027 CBOT, Dec 11, 2026). Type today\u2019s price above to update.":(st.msg||"");
+    $("futAllow").hidden=st.state!=="approval";
+  }
+
+  function setKV(k1,k2,k3,k4){$("k1").textContent=k1;$("k2").textContent=k2;$("k3").textContent=k3;$("k4").textContent=k4;}
+  function renderVerdict(rows,ranked,gp,cropName){
+    const c=S.crop,m=S.mode,bu=Number(S.bu[c])||0;
+    const anyEx=rows.some(x=>x.r.use&&(x.b.ex||(x.now&&x.now.b.ex)));
+    $("vPill").className="pill "+(anyEx?"ex":"live");
+    $("vPill").textContent=anyEx?"Includes example basis":"Your basis";
+    if(m==="hold")return holdVerdict(rows,ranked,cropName,bu);
+    setKV("Versus Grant Park Co-op","On your bushels","Runner-up","Elevators compared");
+    $("vEyebrow").textContent="Best net bid · "+cropName+", "+(m==="spot"?"sell at delivery":"lock in "+(S.win||"window"));
+    $("vCount").textContent=ranked.length+" of "+ELEV.length;
+    if(!ranked.length){
+      const nf=!futFor(c,m);
+      $("vName").textContent=nf?"Waiting for futures":"Enter today's basis";$("vPrice").textContent="—";
+      $("vWhy").textContent=nf?"Load futures from Sugra API or type a futures price in the CBOT futures box.":"Type at least one elevator's basis in the table below.";
+      ["vGap","vDollars","vSecond"].forEach(i=>$(i).textContent="—");return;
+    }
+    const best=ranked[0],second=ranked[1];
+    $("vName").textContent=best.e.name+" · "+best.e.town;
+    $("vPrice").innerHTML=`$${best.net.toFixed(4)}<small> net/bu · bid $${best.bid.toFixed(4)}</small>`;
+    if(gp.net!=null&&best.e.id!=="gp"){
+      const g=best.net-gp.net;
+      $("vGap").textContent=cents(g)+"/bu";$("vDollars").textContent=(g>=0?"+":"")+money(g*bu);
+      $("vWhy").textContent=g<0.02
+        ? "Under 2¢ better than Grant Park Co-op. That's close enough that delivering to your usual elevator is reasonable. Confirm by phone before you commit."
+        : "Beats Grant Park Co-op after shrink, drying, hauling, and checkoff. Call to confirm the bid before you haul."+(best.e.sch?"":" Its drying is an estimate until you get its schedule.");
+    }else if(best.e.id==="gp"){
+      $("vGap").textContent="Grant Park is best";$("vDollars").textContent=second?"+"+money((best.net-second.net)*bu)+" vs #2":"—";
+      $("vWhy").textContent="Your usual elevator pays the most today after all deductions.";
+    }else{$("vGap").textContent="No Grant Park bid";$("vDollars").textContent="—";$("vWhy").textContent="Enter Grant Park Co-op's bid to see the gap.";}
+    $("vSecond").textContent=second?second.e.town+" · $"+second.net.toFixed(4):"—";
+  }
+
+  function holdVerdict(rows,ranked,cropName,bu){
+    const sale=saleLabel(),d1=ymd(S.d1);
+    $("vEyebrow").textContent="Hold or sell · "+cropName+", deferred bid for "+sale;
+    setKV("Holding vs selling now","On your bushels","Cost of holding","Days in storage");
+    const nows=rows.map(x=>x.now).filter(n=>n&&n.r.use&&n.net!=null).sort((a,b)=>b.net-a.net);
+    const bh=ranked[0],bn=nows[0];
+    $("vSecond").textContent="—";$("vCount").textContent=rows[0].n!=null&&rows[0].n>0?rows[0].n+" days":"—";
+    if(!bh&&!bn){
+      $("vName").textContent=(!futFor(S.crop,"hold")||!futFor(S.crop,"spot"))?"Waiting for futures":"Enter basis";$("vPrice").textContent="—";
+      $("vWhy").textContent="Needs futures for now and for your sale month, plus each elevator's basis for both.";
+      ["vGap","vDollars"].forEach(i=>$(i).textContent="—");return;
+    }
+    if(bh){const cost=bh.stor+bh.fee+bh.int+(bh.extraShrink||0);$("vSecond").textContent=c1(cost)+"/bu";}
+    if(bh&&!bn){
+      $("vName").textContent="Store at "+bh.e.name+" · "+bh.e.town;
+      $("vPrice").innerHTML=`$${bh.net.toFixed(4)}<small> net/bu if held to ${fmtDate(d1)}</small>`;
+      $("vWhy").textContent="Enter today's basis under Sell at delivery to compare holding against selling now.";
+      ["vGap","vDollars"].forEach(i=>$(i).textContent="—");return;
+    }
+    if(!bh){
+      $("vName").textContent="Sell at delivery · "+bn.e.town;
+      $("vPrice").innerHTML=`$${bn.net.toFixed(4)}<small> net/bu now</small>`;
+      $("vWhy").textContent=futFor(S.crop,"hold")?"No elevator with storage rates on file has a deferred basis entered. Grant Park, the Prairie Creek and FS Grain locations, Ritchie, and Donovan can be compared.":"No futures price for your sale month yet. Pick a contract or type a price in the CBOT futures box.";
+      ["vGap","vDollars"].forEach(i=>$(i).textContent="—");return;
+    }
+    const g=bh.net-bn.net;
+    $("vGap").textContent=cents(g)+"/bu";$("vDollars").textContent=(g>=0?"+":"")+money(g*bu);
+    if(g>0){
+      $("vName").textContent="Store at "+bh.e.town+", price for "+sale;
+      $("vPrice").innerHTML=`$${bh.net.toFixed(4)}<small> net/bu · deferred bid $${bh.bid.toFixed(4)}</small>`;
+      $("vWhy").textContent=g<0.02
+        ? "Holding wins by under 2¢. That's thin for tying up the grain until "+fmtDate(d1)+", so selling at delivery to "+bn.e.town+" is reasonable."
+        : "The deferred bid covers storage, extra shrink, and interest with room to spare. Lock the deferred price when you deliver so the gain is set, and confirm the storage rates by phone.";
+    }else{
+      $("vName").textContent="Sell at delivery · "+bn.e.name+", "+bn.e.town;
+      $("vPrice").innerHTML=`$${bn.net.toFixed(4)}<small> net/bu · spot bid $${bn.bid.toFixed(4)}</small>`;
+      $("vWhy").textContent="Storing until "+fmtDate(d1)+" costs more than the deferred bid adds. The best storage option, "+bh.e.town+", nets "+cents(g).replace("−","")+" less per bushel.";
+    }
+  }
+
+  // ---------- drying chart ----------
+  const SER=[{k:"gp",name:"Grant Park",cls:"--s1",dash:""},{k:"pc",name:"Prairie Creek, Donovan, FS",cls:"--s2",dash:""},{k:"ar",name:"Akron Ritchie",cls:"--s3",dash:""}];
+  let CH=null;
+  function drawChart(){
+    const host=$("chart"),W=Math.max(300,Math.round(host.clientWidth||720)),narrow=W<560;
+    const mY=Number(S.moist.corn)||15;
+    const xMax=Math.min(32,Math.max(25,Math.ceil(mY)+1)),xMin=15;
+    const yMax=Math.ceil(Math.max(...SER.map(s=>SCHED[s.k].cornDry(xMax)||0))/10)*10;
+    const M={l:40,r:narrow?14:124,t:14,b:44},H=narrow?240:290,pw=W-M.l-M.r,ph=H-M.t-M.b;
+    const X=v=>M.l+(v-xMin)/(xMax-xMin)*pw,Y=v=>M.t+ph-(v/yMax)*ph;
+    let g="";
+    for(let v=0;v<=yMax;v+=10)g+=`<line class="gridl" x1="${M.l}" x2="${M.l+pw}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axt" x="${M.l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+    const step=xMax-xMin>12||narrow?2:1;
+    for(let v=xMin;v<=xMax;v+=step)g+=`<text class="axt" x="${X(v)}" y="${M.t+ph+18}" text-anchor="middle">${v}%</text>`;
+    g+=`<text class="axtitle" x="${M.l+pw/2}" y="${H-6}" text-anchor="middle">Moisture at delivery</text>`;
+    let paths="",labs="";
+    const ends=[];
+    SER.forEach(s=>{
+      const f=SCHED[s.k];let d="",prev=null;
+      for(let i=Math.round(xMin*100);i<=Math.round(xMax*100);i++){const mm=i/100,v=f.cornDry(mm);if(v==null)break;
+        if(prev==null)d+=`M${X(mm).toFixed(1)},${Y(v).toFixed(1)}`;
+        else if(v!==prev)d+=`L${X(mm).toFixed(1)},${Y(prev).toFixed(1)}L${X(mm).toFixed(1)},${Y(v).toFixed(1)}`;
+        prev=v;}
+      d+=`L${X(xMax).toFixed(1)},${Y(prev).toFixed(1)}`;
+      paths+=`<path d="${d}" fill="none" stroke="var(${s.cls})" stroke-width="2" stroke-linejoin="round" ${s.dash?`stroke-dasharray="${s.dash}"`:""}/>`;
+      ends.push({s,y:Y(prev),v:prev});
+    });
+    if(!narrow){ // direct labels at the right end, nudged apart
+      ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<28)ends[i].y=ends[i-1].y+28;
+      ends.forEach(o=>{labs+=`<text class="lab" x="${M.l+pw+10}" y="${o.y+1}">${o.s.name}</text><text class="labv" x="${M.l+pw+10}" y="${o.y+15}">${o.v}¢ at ${xMax}%</text>`;});
+    }
+    // your moisture
+    let you="";
+    if(mY>15&&mY<=xMax){
+      const xx=X(mY);
+      you+=`<line class="you" x1="${xx}" x2="${xx}" y1="${M.t}" y2="${M.t+ph}"/><text class="youlab" x="${xx+5}" y="${M.t+11}">Your ${mY}%</text>`;
+      SER.forEach(s=>{const v=SCHED[s.k].cornDry(mY);if(v!=null)you+=`<circle cx="${xx}" cy="${Y(v)}" r="4.5" fill="var(${s.cls})" stroke="var(--surface)" stroke-width="2"/>`;});
+    }
+    const svg=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Corn drying charge in cents per bushel by moisture for Grant Park, Prairie Creek, Donovan and FS Grain, and Akron Ritchie">
+      ${g}${paths}${you}${labs}
+      <line class="xh" id="xh" x1="0" x2="0" y1="${M.t}" y2="${M.t+ph}" visibility="hidden"/>
+      <rect id="hit" x="${M.l}" y="${M.t}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/>
+    </svg>`;
+    const tip=$("tip");host.innerHTML=svg;host.appendChild(tip);
+    CH={X,M,pw,ph,xMin,xMax};
+    const hit=host.querySelector("#hit"),xh=host.querySelector("#xh");
+    const move=ev=>{
+      const rc=host.querySelector("svg").getBoundingClientRect(),px=(ev.clientX-rc.left)*(W/rc.width);
+      let mm=xMin+(px-M.l)/pw*(xMax-xMin);mm=Math.min(xMax,Math.max(xMin+0.1,Math.round(mm*10)/10));
+      const xx=X(mm);xh.setAttribute("x1",xx);xh.setAttribute("x2",xx);xh.setAttribute("visibility","visible");
+      tip.innerHTML=`<b>${mm.toFixed(1)}% moisture</b>`+SER.map(s=>{const v=SCHED[s.k].cornDry(mm);return `<div><span><i style="background:var(${s.cls})"></i>${s.name}</span><span class="v">${v==null?"rejected":v+"¢"}</span></div>`;}).join("");
+      tip.hidden=false;
+      const tw=tip.offsetWidth,hostW=host.clientWidth,left=(xx/W)*hostW;
+      tip.style.left=Math.max(0,Math.min(hostW-tw,left+12))+"px";tip.style.top="8px";
+    };
+    hit.addEventListener("pointermove",move);hit.addEventListener("pointerdown",move);
+    hit.addEventListener("pointerleave",()=>{tip.hidden=true;xh.setAttribute("visibility","hidden");});
+    // takeaway
+    const vals=[["Grant Park",SCHED.gp.cornDry(mY)],["Prairie Creek, Donovan, and FS Grain",SCHED.pc.cornDry(mY)],["Ritchie",SCHED.ar.cornDry(mY)]];
+    let t;
+    if(mY<=15)t="At "+mY+"% your corn needs no drying at any of these elevators.";
+    else{
+      const ok=vals.filter(v=>v[1]!=null),lo=Math.min(...ok.map(v=>v[1])),hi=Math.max(...ok.map(v=>v[1]));
+      const best=ok.filter(v=>v[1]===lo).map(v=>v[0]).join(" and ");
+      const parts=vals.map(v=>(v[1]==null?"a rejected load":v[1]+"¢")+" at "+v[0]);
+      t="At "+mY+"%, drying costs "+parts.slice(0,-1).join(", ")+", and "+parts[parts.length-1]+". "+
+        (hi>lo?best+(best.includes(" and ")?" are":" is")+" cheapest, "+(hi-lo)+"¢ a bushel under the priciest ("+money((hi-lo)/100*(Number(S.bu.corn)||0))+" on your corn).":"They all charge the same.");
+    }
+    $("vizTake").textContent=t+" Across the range, Ritchie is cheapest or tied below 17.5%. From 17.5% to 19%, Grant Park and Ritchie trade places within 2¢. From 19% to 23%, Grant Park is cheapest, 2¢ under Ritchie and 4¢ under Prairie Creek, Donovan, and FS Grain at 20%. Those three cost the most above 17.5%.";
+  }
+
+  // events
+  $("crop").addEventListener("click",ev=>{const v=ev.target.dataset&&ev.target.dataset.v;if(v){S.crop=v;save();render();}});
+  $("mode").addEventListener("click",ev=>{const v=ev.target.dataset&&ev.target.dataset.v;if(v){S.mode=v;save();render();}});
+  $("moist").addEventListener("change",e=>{const v=num(e.target.value);S.moist[S.crop]=v==null?(S.crop==="corn"?15:13):Math.min(35,Math.max(8,v));save();render();});
+  $("bu").addEventListener("change",e=>{S.bu[S.crop]=Number(e.target.value)||0;save();render();});
+  $("frt").addEventListener("change",e=>{S.frt=Number(e.target.value)||0;save();render();});
+  $("frtMode").addEventListener("change",e=>{S.frtMode=e.target.value;save();render();});
+  $("win").addEventListener("change",e=>{S.win=e.target.value;save();render();});
+  $("d0").addEventListener("change",e=>{if(e.target.value)S.d0=e.target.value;save();render();});
+  $("d1").addEventListener("change",e=>{if(e.target.value)S.d1=e.target.value;save();render();});
+  $("rate").addEventListener("change",e=>{S.rate=Math.max(0,Number(e.target.value)||0);save();render();});
+  $("rows").addEventListener("change",ev=>{
+    const t=ev.target,[k,id]=t.id.split(/-(.+)/);const r=S.rows[id];if(!r)return;
+    const e=ELEV.find(z=>z.id===id);
+    if(k==="use")r.use=t.checked;
+    else if(k==="mi")r.mi=Number(t.value)||0;
+    else if(k==="dry"){ // blank or the schedule's own number goes back to the schedule
+      const v=num(t.value);r.dry=null;const auto=dryFor(e,r,Number(S.moist.corn)).c;
+      r.dry=(v==null||(auto!=null&&Math.abs(v-auto)<0.001))?null:v;}
+    else if(k==="bid"){const b=r.basis[S.crop][S.mode];b.v=t.value===""?null:Number(t.value);b.ex=false;}
+    save();render();
+    const again=document.getElementById(t.id);if(again&&ev.isTrusted)again.focus();
+  });
+  $("clearEx").addEventListener("click",()=>{Object.values(S.rows).forEach(r=>["corn","soy"].forEach(c=>["spot","fwd","hold"].forEach(m=>{const b=r.basis[c][m];if(b.ex){b.v=null;b.ex=false;}})));save();render();});
+  $("futChips").addEventListener("click",ev=>{const btn=ev.target.closest("button.chip");if(!btn)return;const c=S.crop,m=S.mode;
+    const auto=autoContract(c,m);S.futSel[c][m]=(auto&&auto.exp===btn.dataset.exp)?null:btn.dataset.exp;S.futMan[c][m]=null;save();render();});
+  $("futMan").addEventListener("change",e=>{const v=num(e.target.value);S.futMan[S.crop][S.mode]=(v!=null&&v>0)?v:null;save();render();});
+  $("futManClear").addEventListener("click",()=>{S.futMan[S.crop][S.mode]=null;save();render();});
+  $("reset").addEventListener("click",()=>{const keep={crop:S.crop,mode:S.mode};S=fresh();Object.assign(S,keep);save();render();});
+  let rz=null;try{new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(drawChart,80);}).observe($("chart"));}catch(e){window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(drawChart,80);});}
+  // ---------- live futures through the viewer's Sugra API connector ----------
+  const NEEDS_TYPED="Type a futures price below until then.";
+  const ERR={
+    needs_reauth:"Reconnect Sugra API in claude.ai Settings → Connectors, then press Refresh.",
+    server_not_connected:"Add the Sugra API connector in claude.ai Settings → Connectors to load futures automatically. "+NEEDS_TYPED,
+    selection_required:"You have more than one Sugra API connector. Choose one when claude.ai asks, then press Refresh.",
+    not_in_manifest:"Live futures are turned off for this page. "+NEEDS_TYPED,
+    blocked_by_policy:"Sugra API isn't available to this page. "+NEEDS_TYPED,
+    not_granted:"Live futures aren't available in this view. "+NEEDS_TYPED,
+    capability_disabled:"Live futures aren't available in this view. "+NEEDS_TYPED,
+    capability_removed:"Live futures aren't available in this view. "+NEEDS_TYPED,
+    response_too_large:"Sugra's answer was too large to load. "+NEEDS_TYPED
+  };
+  const DENY=["needs_reauth","server_not_connected","selection_required","not_in_manifest","blocked_by_policy","approval_required"];
+  const TRANSIENT=["server_unavailable","upstream_error","rate_limited","cancelled"];
+  const reqFor=c=>({operation_id:"futures_root_curve",params:{root:ROOT[c],max_contracts:12}});
+  let MCP=null,busy=false;
+  function onData(c,res){
+    const p=res&&res.payload;
+    if(p&&typeof p==="object"&&p.error){FST[c]={state:FUT[c]?"cached":"error",msg:"Sugra couldn't return "+(c==="corn"?"corn":"soybean")+" futures ("+String(p.reason||p.error).slice(0,120)+"). Showing the last saved prices or your typed price."};render();return;}
+    const cur=parseCurve(c,p);
+    if(!cur){FST[c]={state:FUT[c]?"cached":"error",msg:"Sugra returned no usable "+(c==="corn"?"corn":"soybean")+" prices."};render();return;}
+    if(!cur.asOf&&res.cache&&res.cache.storedAt)cur.asOf=new Date(res.cache.storedAt).toISOString();
+    FUT[c]=cur;FST[c]={state:"live",msg:""};saveFut();render();
+  }
+  function onErr(c,err){
+    const code=(err&&err.code)||"upstream_error";
+    if(code==="approval_required"){FUT[c]=null;saveFut();FST[c]={state:"approval",msg:"Loading live futures needs your OK to use Sugra API. "+NEEDS_TYPED};}
+    else if(DENY.includes(code)){FUT[c]=null;saveFut();FST[c]={state:"error",msg:ERR[code]};}
+    else if(TRANSIENT.includes(code)){FST[c]={state:FUT[c]?"cached":"error",msg:"Couldn't reach Sugra just now."+(FUT[c]?" Showing the last prices it sent.":" "+NEEDS_TYPED)+" Press Refresh to try again."};}
+    else if(code==="tool_error"){FST[c]={state:FUT[c]?"cached":"error",msg:"Sugra reported a problem: "+String(err.message||"").slice(0,160)};}
+    else if(code==="held_export"){FUT[c]=null;saveFut();FST[c]={state:"manual",msg:err.message?String(err.message):ERR.not_granted};}
+    else FST[c]={state:FUT[c]?"cached":"manual",msg:ERR[code]||("Couldn't load futures ("+code+"). "+NEEDS_TYPED)};
+    render();
+  }
+  async function refresh(){
+    if(!MCP||busy)return;busy=true;$("futRefresh").disabled=true;
+    await Promise.all(["corn","soy"].map(c=>MCP.callTool(SERVER,"call_endpoint",reqFor(c),{cache:{staleTime:0,gcTime:86400000,refresh:true}})
+      .then(r=>onData(c,r)).catch(e=>onErr(c,e))));
+    busy=false;$("futRefresh").disabled=false;
+  }
+  $("futRefresh").addEventListener("click",refresh);
+  $("futAllow").addEventListener("click",refresh);
+  render();
+  const useP=(window.claude&&typeof window.claude.use==="function")?window.claude.use("mcp"):Promise.resolve(null);
+  Promise.resolve(useP).catch(()=>null).then(mcp=>{
+    if(!mcp){["corn","soy"].forEach(c=>{FST[c]={state:FUT[c]?"cached":"manual",msg:ERR.not_granted};});$("futRefresh").disabled=true;render();return;}
+    MCP=mcp;
+    ["corn","soy"].forEach(c=>{
+      try{mcp.watchTool(SERVER,"call_endpoint",reqFor(c),ev=>{if(ev.type==="data")onData(c,ev.result);else onErr(c,ev.error);},
+        {cache:{staleTime:600000,gcTime:86400000},refetchInterval:1800000});}catch(e){onErr(c,{code:"bad_request"});}
+    });
+  });
+})();
+</script>
+
+</body></html>
